@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Cálculos Astronómicos - Estado Mayor</title>
+
+    <!-- ===== PWA ===== -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#fbbf24">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AstroCalc">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <!-- =============== -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f1f5f9; }
+        .glass-card { background: rgba(30,41,59,0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .input-dark { background-color: #1e293b; border: 1px solid #334155; color: #f1f5f9; padding: 0.4rem; border-radius: 0.375rem; text-align: center; }
+        .input-readonly { background-color: #0f172a; border: 1px solid #1e293b; color: #fbbf24; pointer-events: none; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .time-group { display: flex; align-items: center; justify-content: center; gap: 2px; font-weight: bold; color: #94a3b8; }
+        .tab-active { border-bottom: 3px solid #fbbf24; color: #fbbf24; }
+        .astro-icon { animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+        table { border-collapse: separate; border-spacing: 0 4px; width: 100%; }
+        th { background-color: #334155; color: #cbd5e1; font-weight: 600; text-transform: uppercase; font-size: 0.7rem; padding: 0.75rem; }
+        td { background-color: #1e293b; padding: 0.6rem; border-top: 1px solid #334155; border-bottom: 1px solid #334155; }
+        /* Offline / Install banners */
+        #offline-bar { display:none; position:fixed; top:0; left:0; right:0; background:#dc2626; color:#fff; text-align:center; font-size:11px; font-weight:700; padding:4px; z-index:9999; letter-spacing:.05em; }
+        #pwa-banner { display:none; position:fixed; bottom:0; left:0; right:0; background:#1e293b; border-top:2px solid #fbbf24; padding:10px 16px; align-items:center; justify-content:space-between; z-index:9999; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- Offline indicator -->
+<div id="offline-bar">📵 SIN CONEXIÓN — Modo Offline Activo</div>
+
+<nav class="bg-slate-900 border-b border-slate-700 p-4 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+        <h1 class="text-xl font-bold tracking-wider text-amber-500 uppercase">Cálculos Astronómicos</h1>
+        <div class="flex space-x-6 text-sm font-semibold uppercase">
+            <button onclick="showTab('inicio')" id="btn-inicio" class="tab-btn pb-2">Inicio</button>
+            <button onclick="showTab('orto')" id="btn-orto" class="tab-btn pb-2">Orto/Ocaso</button>
+            <button onclick="showTab('meridiana')" id="btn-meridiana" class="tab-btn pb-2">Meridiana de Sol</button>
+        </div>
+    </div>
+</nav>
+
+<main class="flex-grow p-4 max-w-7xl mx-auto w-full">
+
+    <!-- PESTAÑA INICIO -->
+    <div id="tab-inicio" class="tab-content text-center py-16">
+        <div class="flex justify-center space-x-8 mb-8">
+            <svg class="astro-icon w-28 h-28" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="30" fill="#fbbf24"/>
+                <circle cx="40" cy="45" r="3" fill="#000"/>
+                <circle cx="60" cy="45" r="3" fill="#000"/>
+                <path d="M40 65 Q50 75 60 65" stroke="#000" stroke-width="2" fill="none"/>
+            </svg>
+            <svg class="astro-icon w-28 h-28" viewBox="0 0 100 100" style="animation-delay:1.5s">
+                <path d="M70 20 A35 35 0 1 0 70 80 A25 25 0 1 1 70 20" fill="#cbd5e1"/>
+                <circle cx="45" cy="45" r="2.5" fill="#000"/>
+                <path d="M42 55 Q45 60 48 55" stroke="#000" stroke-width="1.5" fill="none"/>
+            </svg>
+        </div>
+        <h2 class="text-3xl font-bold mb-4 uppercase">Cálculos Astronómicos</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto mt-10">
+            <div onclick="showTab('orto')" class="glass-card p-6 rounded-xl cursor-pointer hover:bg-slate-800 transition">
+                <i class="fas fa-sun text-3xl text-amber-500 mb-3"></i>
+                <h3 class="font-bold uppercase text-amber-400">Orto, Ocaso y Estrellas</h3>
+            </div>
+            <div onclick="showTab('meridiana')" class="glass-card p-6 rounded-xl cursor-pointer hover:bg-slate-800 transition">
+                <i class="fas fa-compass text-3xl text-blue-500 mb-3"></i>
+                <h3 class="font-bold uppercase text-blue-400">Meridiana de Sol</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- PESTAÑA ORTO/OCASO -->
+    <div id="tab-orto" class="tab-content hidden space-y-6">
+        <header class="text-center">
+            <h2 class="text-xl font-bold text-amber-500 uppercase">ORTO, OCASO, CREPÚSCULOS Y DIAGRAMA DE ESTRELLAS</h2>
+        </header>
+        <div class="glass-card p-4 rounded-xl">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-[10px] font-bold mb-1">SITUACIÓN (LATITUD)</label>
+                    <div class="flex gap-1 items-center">
+                        <input type="number" id="orto-lat-g" oninput="calcularOrto()" placeholder="G" class="input-dark w-full">
+                        <input type="number" id="orto-lat-m" oninput="calcularOrto()" placeholder="M" class="input-dark w-full">
+                        <input type="number" id="orto-lat-s" oninput="calcularOrto()" placeholder="S" class="input-dark w-full">
+                        <select id="orto-lat-hem" onchange="calcularOrto()" class="input-dark"><option value="N">N</option><option value="S">S</option></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold mb-1">SITUACIÓN (LONGITUD)</label>
+                    <div class="flex gap-1 items-center">
+                        <input type="number" id="orto-lon-g" oninput="calcularOrto()" placeholder="G" class="input-dark w-full">
+                        <input type="number" id="orto-lon-m" oninput="calcularOrto()" placeholder="M" class="input-dark w-full">
+                        <input type="number" id="orto-lon-s" oninput="calcularOrto()" placeholder="S" class="input-dark w-full">
+                        <select id="orto-lon-hem" onchange="calcularOrto()" class="input-dark"><option value="W">W</option><option value="E">E</option></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold mb-1">FECHA Y HUSO</label>
+                    <div class="flex gap-1">
+                        <input type="date" id="orto-fecha" class="input-dark w-full text-xs">
+                        <select id="orto-huso" onchange="calcularOrto()" class="input-dark text-xs"></select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="text-center text-[11px]">
+                <thead>
+                    <tr>
+                        <th>CONCEPTO</th>
+                        <th>Crep. Náutico (Orto)</th>
+                        <th>Crep. Civil (Orto)</th>
+                        <th>ORTO</th>
+                        <th>OCASO</th>
+                        <th>Crep. Civil (Ocaso)</th>
+                        <th>Crep. Náutico (Ocaso)</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-orto-body">
+                    <script>
+                        const conceptosOrto = ["LATITUD SUPERIOR","LATITUD INFERIOR","Diferencia de Latitud","Diferencia entre ___","Latitud Corregida","Corrección por Longitud","Hora Civil de Greenwich","Corrección por Zona","HORA OFICIAL"];
+                        conceptosOrto.forEach((name,idx)=>{
+                            document.write('<tr><td class="font-bold text-left px-4">'+name+'</td>');
+                            for(let i=0;i<6;i++){
+                                const isManual=idx<2;
+                                const classes=isManual?'input-dark':'input-dark input-readonly';
+                                const trigger=isManual?'oninput="calcularOrto()"':'';
+                                document.write('<td><div class="time-group"><input type="number" class="'+classes+' w-8 text-[10px]" placeholder="00" '+trigger+' id="c'+i+'-f'+idx+'-h"> : <input type="number" class="'+classes+' w-8 text-[10px]" placeholder="00" '+trigger+' id="c'+i+'-f'+idx+'-m"> : <input type="number" class="'+classes+' w-8 text-[10px]" placeholder="00" '+trigger+' id="c'+i+'-f'+idx+'-s"></div></td>');
+                            }
+                            document.write('</tr>');
+                        });
+                    </script>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="glass-card p-4 rounded-xl">
+                <h3 class="text-xs font-bold mb-3 text-amber-500 uppercase">Mejor Observación (Reactivo)</h3>
+                <table class="text-[10px]">
+                    <thead><tr><th>Concepto</th><th>MAÑANA</th><th>TARDE</th></tr></thead>
+                    <tbody>
+                        <tr><td>Hora Mejor Obs.</td>
+                            <td><div class="time-group"><input id="mo-h1-h" readonly class="input-dark input-readonly w-8">: <input id="mo-h1-m" readonly class="input-dark input-readonly w-8">: <input id="mo-h1-s" readonly class="input-dark input-readonly w-8"></div></td>
+                            <td><div class="time-group"><input id="mo-h2-h" readonly class="input-dark input-readonly w-8">: <input id="mo-h2-m" readonly class="input-dark input-readonly w-8">: <input id="mo-h2-s" readonly class="input-dark input-readonly w-8"></div></td>
+                        </tr>
+                        <tr><td>Corrección por Zona (Z)</td>
+                            <td><div class="time-group"><input id="mo-cz1-h" readonly class="input-dark input-readonly w-8">: <input id="mo-cz1-m" readonly class="input-dark input-readonly w-8">: <input id="mo-cz1-s" readonly class="input-dark input-readonly w-8"></div></td>
+                            <td><div class="time-group"><input id="mo-cz2-h" readonly class="input-dark input-readonly w-8">: <input id="mo-cz2-m" readonly class="input-dark input-readonly w-8">: <input id="mo-cz2-s" readonly class="input-dark input-readonly w-8"></div></td>
+                        </tr>
+                        <tr class="bg-slate-800 text-amber-400"><td>Hora Civil Greenwich (HCG)</td>
+                            <td><div class="time-group"><input id="mo-hcg1-h" readonly class="input-dark input-readonly w-8">: <input id="mo-hcg1-m" readonly class="input-dark input-readonly w-8">: <input id="mo-hcg1-s" readonly class="input-dark input-readonly w-8"></div></td>
+                            <td><div class="time-group"><input id="mo-hcg2-h" readonly class="input-dark input-readonly w-8">: <input id="mo-hcg2-m" readonly class="input-dark input-readonly w-8">: <input id="mo-hcg2-s" readonly class="input-dark input-readonly w-8"></div></td>
+                        </tr>
+                        <tr><td>AHG Aries (Almanaque)</td>
+                            <td><div class="time-group"><input id="mo-aries1-g" oninput="calcularOrto()" class="input-dark w-8">° <input id="mo-aries1-m" oninput="calcularOrto()" class="input-dark w-8">' <input id="mo-aries1-s" oninput="calcularOrto()" class="input-dark w-8">"</div></td>
+                            <td><div class="time-group"><input id="mo-aries2-g" oninput="calcularOrto()" class="input-dark w-8">° <input id="mo-aries2-m" oninput="calcularOrto()" class="input-dark w-8">' <input id="mo-aries2-s" oninput="calcularOrto()" class="input-dark w-8">"</div></td>
+                        </tr>
+                        <tr><td>Corr. Minutos/Seg</td>
+                            <td><div class="time-group"><input id="mo-cms1-g" oninput="calcularOrto()" class="input-dark w-8">° <input id="mo-cms1-m" oninput="calcularOrto()" class="input-dark w-8">' <input id="mo-cms1-s" oninput="calcularOrto()" class="input-dark w-8">"</div></td>
+                            <td><div class="time-group"><input id="mo-cms2-g" oninput="calcularOrto()" class="input-dark w-8">° <input id="mo-cms2-m" oninput="calcularOrto()" class="input-dark w-8">' <input id="mo-cms2-s" oninput="calcularOrto()" class="input-dark w-8">"</div></td>
+                        </tr>
+                        <tr class="font-bold text-amber-500 bg-slate-800"><td>AHL ARIES</td>
+                            <td><div class="time-group"><input id="mo-ahl1-g" readonly class="input-dark input-readonly w-8">° <input id="mo-ahl1-m" readonly class="input-dark input-readonly w-8">' <input id="mo-ahl1-s" readonly class="input-dark input-readonly w-8">"</div></td>
+                            <td><div class="time-group"><input id="mo-ahl2-g" readonly class="input-dark input-readonly w-8">° <input id="mo-ahl2-m" readonly class="input-dark input-readonly w-8">' <input id="mo-ahl2-s" readonly class="input-dark input-readonly w-8">"</div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="glass-card p-4 rounded-xl flex flex-col items-center justify-center">
+                <h3 class="text-xs font-bold mb-2 uppercase">Diagrama Polar</h3>
+                <canvas id="canvas-polar" width="220" height="220"></canvas>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="glass-card p-4 rounded-xl">
+                <h3 class="text-xs font-bold mb-2 text-amber-500 uppercase">Estrellas Seleccionadas</h3>
+                <table class="text-[10px]">
+                    <thead><tr><th>Estrella</th><th>Azimut (°)</th><th>Altura (°)</th></tr></thead>
+                    <tbody id="tabla-estrellas">
+                        <tr><td><input value="Sirius" class="input-dark w-full text-left px-2"></td><td><input type="number" oninput="drawStarChart()" value="120" class="input-dark w-16"></td><td><input type="number" oninput="drawStarChart()" value="45" class="input-dark w-16"></td></tr>
+                        <tr><td><input value="Canopus" class="input-dark w-full text-left px-2"></td><td><input type="number" oninput="drawStarChart()" value="180" class="input-dark w-16"></td><td><input type="number" oninput="drawStarChart()" value="30" class="input-dark w-16"></td></tr>
+                        <tr><td><input value="Rigel" class="input-dark w-full text-left px-2"></td><td><input type="number" oninput="drawStarChart()" value="210" class="input-dark w-16"></td><td><input type="number" oninput="drawStarChart()" value="55" class="input-dark w-16"></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="glass-card p-4 rounded-xl flex flex-col items-center">
+                <h3 class="text-xs font-bold mb-2 uppercase">Diagrama Estelar</h3>
+                <canvas id="canvas-stars" width="220" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- PESTAÑA MERIDIANA -->
+    <div id="tab-meridiana" class="tab-content hidden space-y-6">
+        <header class="text-center">
+            <h2 class="text-xl font-bold text-blue-500 uppercase">Meridiana de Sol</h2>
+        </header>
+        <div class="glass-card p-4 rounded-xl">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-[10px] font-bold mb-1">FECHA</label>
+                    <input type="date" id="mer-fecha" class="input-dark w-full text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold mb-1">HUSO HORARIO</label>
+                    <select id="mer-huso" onchange="calcularMeridiana()" class="input-dark w-full text-xs"></select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold mb-1">LATITUD ESTIMADA</label>
+                    <div class="flex gap-1">
+                        <input id="mer-lat-g" type="number" oninput="calcularMeridiana()" placeholder="G" class="input-dark w-full">
+                        <input id="mer-lat-m" type="number" oninput="calcularMeridiana()" placeholder="M" class="input-dark w-full">
+                        <select id="mer-lat-h" onchange="calcularMeridiana()" class="input-dark"><option value="N">N</option><option value="S">S</option></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold mb-1">LONGITUD ESTIMADA</label>
+                    <div class="flex gap-1">
+                        <input id="mer-lon-g" type="number" oninput="calcularMeridiana()" placeholder="G" class="input-dark w-full">
+                        <input id="mer-lon-m" type="number" oninput="calcularMeridiana()" placeholder="M" class="input-dark w-full">
+                        <select id="mer-lon-h" onchange="calcularMeridiana()" class="input-dark"><option value="W">W</option><option value="E">E</option></select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-4 rounded-xl">
+            <h3 class="text-xs font-bold mb-2 text-blue-400 uppercase">Pre-cálculo de la Meridiana</h3>
+            <table class="text-[11px]">
+                <tr><td>Hora Paso Meridiano (Almanaque)</td><td><div class="time-group"><input type="number" id="mer-pas-h" oninput="calcularMeridiana()" class="input-dark w-10">: <input type="number" id="mer-pas-m" oninput="calcularMeridiana()" class="input-dark w-10">: <input type="number" id="mer-pas-s" oninput="calcularMeridiana()" class="input-dark w-10"></div></td></tr>
+                <tr><td>Corrección por Longitud (λ/15)</td><td><div class="time-group"><input id="mer-clon-h" readonly class="input-dark input-readonly w-10">: <input id="mer-clon-m" readonly class="input-dark input-readonly w-10">: <input id="mer-clon-s" readonly class="input-dark input-readonly w-10"></div></td></tr>
+                <tr class="bg-slate-800 text-blue-200"><td>HCG Paso Meridiano Greenwich</td><td><div class="time-group"><input id="mer-hcgp-h" readonly class="input-dark input-readonly w-10">: <input id="mer-hcgp-m" readonly class="input-dark input-readonly w-10">: <input id="mer-hcgp-s" readonly class="input-dark input-readonly w-10"></div></td></tr>
+                <tr><td>Corrección por Zona (Z)</td><td><div class="time-group"><input id="mer-czp-h" readonly class="input-dark input-readonly w-10">: <input id="mer-czp-m" readonly class="input-dark input-readonly w-10">: <input id="mer-czp-s" readonly class="input-dark input-readonly w-10"></div></td></tr>
+                <tr class="font-bold text-amber-500 bg-slate-800"><td>HORA OFICIAL DE PASO</td><td><div class="time-group"><input id="mer-hop-h" readonly class="input-dark input-readonly w-10">: <input id="mer-hop-m" readonly class="input-dark input-readonly w-10">: <input id="mer-hop-s" readonly class="input-dark input-readonly w-10"></div></td></tr>
+            </table>
+        </div>
+
+        <div class="glass-card p-4 rounded-xl overflow-x-auto">
+            <table class="text-[11px]">
+                <tr><td>Hora Oficial de Observación</td><td><div class="time-group"><input id="m-ho-h" readonly class="input-dark input-readonly w-10">: <input id="m-ho-m" readonly class="input-dark input-readonly w-10">: <input id="m-ho-s" readonly class="input-dark input-readonly w-10"></div></td></tr>
+                <tr><td>Corrección por Zona (Z)</td><td><div class="time-group"><input id="m-cz-h" readonly class="input-dark input-readonly w-10">: <input id="m-cz-m" readonly class="input-dark input-readonly w-10">: <input id="m-cz-s" readonly class="input-dark input-readonly w-10"></div></td></tr>
+                <tr class="bg-slate-800 text-blue-300"><td>Hora Civil Greenwich (HCG)</td><td><div class="time-group"><input id="m-hcg-h" readonly class="input-dark input-readonly w-10">: <input id="m-hcg-m" readonly class="input-dark input-readonly w-10">: <input id="m-hcg-s" readonly class="input-dark input-readonly w-10"></div></td></tr>
+                <tr class="bg-slate-900 h-1"><td colspan="2"></td></tr>
+                <tr><td>Declinación del Sol</td><td><div class="time-group"><input id="m-dec-g" type="number" oninput="calcularMeridiana()" class="input-dark w-10">° <input id="m-dec-m" type="number" oninput="calcularMeridiana()" class="input-dark w-10">' <input id="m-dec-s" type="number" oninput="calcularMeridiana()" class="input-dark w-10">" <select id="m-dec-h" onchange="calcularMeridiana()" class="input-dark"><option value="1">N (+)</option><option value="-1">S (-)</option></select></div></td></tr>
+                <tr><td>Corrección por Declinación (d)</td><td><div class="time-group"><input id="m-cd-ref" placeholder="d" class="input-dark w-10"> <i class="fas fa-arrow-right mx-1"></i> <input id="m-cd-val" type="number" oninput="calcularMeridiana()" placeholder="min" class="input-dark w-10">'</div></td></tr>
+                <tr class="font-bold text-blue-300 bg-slate-800"><td>DECLINACIÓN CORREGIDA</td><td><div class="time-group"><input id="m-decc-g" readonly class="input-dark input-readonly w-10">° <input id="m-decc-m" readonly class="input-dark input-readonly w-10">' <input id="m-decc-s" readonly class="input-dark input-readonly w-10">" <input id="m-decc-h" readonly class="input-dark input-readonly w-10"></div></td></tr>
+                <tr class="bg-slate-900 h-1"><td colspan="2"></td></tr>
+                <tr><td>Altura Instrumental (Ai)</td><td><div class="time-group"><input id="m-ai-g" type="number" oninput="calcularMeridiana()" class="input-dark w-10">° <input id="m-ai-m" type="number" oninput="calcularMeridiana()" class="input-dark w-10">' <input id="m-ai-s" type="number" oninput="calcularMeridiana()" class="input-dark w-10">"</div></td></tr>
+                <tr><td>Corrección Instrumento (Ei)</td><td><div class="time-group"><select id="m-ei-sign" onchange="calcularMeridiana()" class="input-dark"><option value="1">+</option><option value="-1">-</option></select> <input id="m-ei-g" type="number" oninput="calcularMeridiana()" class="input-dark w-10">° <input id="m-ei-m" type="number" oninput="calcularMeridiana()" class="input-dark w-10">' <input id="m-ei-s" type="number" oninput="calcularMeridiana()" class="input-dark w-10">"</div></td></tr>
+                <tr class="font-bold"><td>Altura Observada (Ao)</td><td><div class="time-group"><input id="m-ao-h" readonly class="input-dark input-readonly w-10">° <input id="m-ao-m" readonly class="input-dark input-readonly w-10">' <input id="m-ao-s" readonly class="input-dark input-readonly w-10">"</div></td></tr>
+                <tr><td>Corrección Depresión (D)</td><td><div class="time-group"><select id="m-dep-sign" onchange="calcularMeridiana()" class="input-dark"><option value="-1">-</option><option value="1">+</option></select> <input id="m-dep-g" type="number" oninput="calcularMeridiana()" class="input-dark w-10">° <input id="m-dep-m" type="number" oninput="calcularMeridiana()" class="input-dark w-10">' <input id="m-dep-s" type="number" oninput="calcularMeridiana()" class="input-dark w-10">"</div></td></tr>
+                <tr class="font-bold"><td>Altura Aparente (Aa)</td><td><div class="time-group"><input id="m-aa-h" readonly class="input-dark input-readonly w-10">° <input id="m-aa-m" readonly class="input-dark input-readonly w-10">' <input id="m-aa-s" readonly class="input-dark input-readonly w-10">"</div></td></tr>
+                <tr><td>Corrección Altura Aparente (Ca)</td><td><div class="time-group"><select id="m-ca-sign" onchange="calcularMeridiana()" class="input-dark"><option value="1">+</option><option value="-1">-</option></select> <input id="m-ca-g" type="number" oninput="calcularMeridiana()" class="input-dark w-10">° <input id="m-ca-m" type="number" oninput="calcularMeridiana()" class="input-dark w-10">' <input id="m-ca-s" type="number" oninput="calcularMeridiana()" class="input-dark w-10">"</div></td></tr>
+                <tr class="font-bold text-amber-500 text-lg bg-slate-800"><td>ALTURA VERDADERA (Av)</td><td><div class="time-group"><input id="m-av-h" readonly class="input-dark input-readonly w-12 text-sm">° <input id="m-av-m" readonly class="input-dark input-readonly w-12 text-sm">' <input id="m-av-s" readonly class="input-dark input-readonly w-12 text-sm">"</div></td></tr>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<footer class="bg-slate-900 text-slate-500 text-[10px] p-2 text-center border-t border-slate-800">
+    ESTADO MAYOR NAVAL - SISTEMA DE CÁLCULO ASTRONÓMICO V1.4 - LALO EDITION
+</footer>
+
+<!-- PWA Install Banner -->
+<div id="pwa-banner">
+    <div style="display:flex;align-items:center;gap:10px;">
+        <img src="icon-192.png" width="36" height="36" style="border-radius:8px;" alt="AstroCalc">
+        <div>
+            <div style="font-size:12px;font-weight:700;color:#f1f5f9;">Instalar AstroCalc</div>
+            <div style="font-size:10px;color:#94a3b8;">Añadir a pantalla de inicio para uso offline</div>
+        </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <button id="pwa-install-btn" style="background:#fbbf24;color:#0f172a;border:none;padding:8px 18px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">Instalar</button>
+        <button id="pwa-dismiss-btn" style="background:none;color:#94a3b8;border:none;padding:8px;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+</div>
+
+<script>
+// --- UTILIDADES ---
+const toSec=(h,m,s)=>(parseFloat(h||0)*3600)+(parseFloat(m||0)*60)+parseFloat(s||0);
+const fromSec=(total)=>{const h=Math.floor(total/3600);const m=Math.floor((total%3600)/60);const s=Math.round(total%60);return{h,m,s};};
+const setTimeField=(prefix,data)=>{const vals=fromSec(Math.abs(data));const h=document.getElementById(prefix+'-h');const m=document.getElementById(prefix+'-m');const s=document.getElementById(prefix+'-s');if(h)h.value=vals.h;if(m)m.value=vals.m;if(s)s.value=vals.s;};
+const getTimeField=(prefix)=>{const h=document.getElementById(prefix+'-h');const m=document.getElementById(prefix+'-m');const s=document.getElementById(prefix+'-s');return toSec(h?h.value:0,m?m.value:0,s?s.value:0);};
+
+// --- NAVEGACIÓN ---
+function populateTimezones(){const selectors=['orto-huso','mer-huso'];for(let i=-12;i<=12;i++){const opt='<option value="'+i+'">GMT '+(i>=0?'+':'')+i+'</option>';selectors.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML+=opt;});}}
+function showTab(tabId){document.querySelectorAll('.tab-content').forEach(t=>t.classList.add('hidden'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('tab-active'));const tab=document.getElementById('tab-'+tabId);const btn=document.getElementById('btn-'+tabId);if(tab)tab.classList.remove('hidden');if(btn)btn.classList.add('tab-active');if(tabId==='orto'){calcularOrto();}if(tabId==='meridiana'){calcularMeridiana();}}
+
+// --- ORTO/OCASO ---
+function calcularOrto(){const husoEl=document.getElementById('orto-huso');if(!husoEl)return;const huso=parseInt(husoEl.value);const lonG=parseFloat(document.getElementById('orto-lon-g').value||0);const lonM=parseFloat(document.getElementById('orto-lon-m').value||0);const lonHem=document.getElementById('orto-lon-hem').value;const latM=parseFloat(document.getElementById('orto-lat-m').value||0);const totalLonDeg=lonG+(lonM/60);const corrLonSec=(totalLonDeg/15)*3600;for(let i=0;i<6;i++){const secSup=getTimeField('c'+i+'-f0');const secInf=getTimeField('c'+i+'-f1');const diffLatSec=secSup-secInf;setTimeField('c'+i+'-f2',diffLatSec);const interpSec=(diffLatSec/60)*latM;setTimeField('c'+i+'-f3',interpSec);const latCorrSec=secSup+interpSec;setTimeField('c'+i+'-f4',latCorrSec);setTimeField('c'+i+'-f5',corrLonSec);const hcgSec=latCorrSec+(lonHem==='W'?corrLonSec:-corrLonSec);setTimeField('c'+i+'-f6',hcgSec);const czSec=Math.abs(huso)*3600;setTimeField('c'+i+'-f7',czSec);const hoSec=hcgSec+(huso*3600);setTimeField('c'+i+'-f8',hoSec);}const c0=getTimeField('c0-f8');const c1=getTimeField('c1-f8');const c4=getTimeField('c4-f8');const c5=getTimeField('c5-f8');const mo1Ho=(c0+c1)/2;const mo2Ho=(c4+c5)/2;setTimeField('mo-h1',mo1Ho);setTimeField('mo-h2',mo2Ho);const czAbsSec=Math.abs(huso)*3600;setTimeField('mo-cz1',czAbsSec);setTimeField('mo-cz2',czAbsSec);setTimeField('mo-hcg1',mo1Ho-(huso*3600));setTimeField('mo-hcg2',mo2Ho-(huso*3600));actualizarAHL();drawPolarDiagram();drawStarChart();}
+function actualizarAHL(){const lonG=parseFloat(document.getElementById('orto-lon-g').value||0);const lonM=parseFloat(document.getElementById('orto-lon-m').value||0);const lonHem=document.getElementById('orto-lon-hem').value;const longDec=lonG+(lonM/60);for(let i=1;i<=2;i++){const g=parseFloat(document.getElementById('mo-aries'+i+'-g').value||0);const m=parseFloat(document.getElementById('mo-aries'+i+'-m').value||0);const s=parseFloat(document.getElementById('mo-aries'+i+'-s').value||0);const aries=g+m/60+s/3600;const cg=parseFloat(document.getElementById('mo-cms'+i+'-g').value||0);const cm=parseFloat(document.getElementById('mo-cms'+i+'-m').value||0);const cs=parseFloat(document.getElementById('mo-cms'+i+'-s').value||0);const cms=cg+cm/60+cs/3600;const ahgCorr=aries+cms;const ahl=lonHem==='W'?(ahgCorr-longDec):(ahgCorr+longDec);const ahlNorm=(ahl+360)%360;const fieldG=document.getElementById('mo-ahl'+i+'-g');const fieldM=document.getElementById('mo-ahl'+i+'-m');const fieldS=document.getElementById('mo-ahl'+i+'-s');if(fieldG)fieldG.value=Math.floor(ahlNorm);if(fieldM)fieldM.value=Math.floor((ahlNorm%1)*60);if(fieldS)fieldS.value=Math.round(((ahlNorm%1)*60%1)*60);}}
+
+// --- MERIDIANA ---
+function calcularMeridiana(){const husoEl=document.getElementById('mer-huso');if(!husoEl)return;const huso=parseInt(husoEl.value||0);const lonG=parseFloat(document.getElementById('mer-lon-g').value||0);const lonM=parseFloat(document.getElementById('mer-lon-m').value||0);const lonHem=document.getElementById('mer-lon-h').value;const longDec=lonG+(lonM/60);const corrLonSec=(longDec/15)*3600;setTimeField('mer-clon',corrLonSec);const pasSec=toSec(document.getElementById('mer-pas-h').value,document.getElementById('mer-pas-m').value,document.getElementById('mer-pas-s').value);const hcgpSec=pasSec+(lonHem==='W'?corrLonSec:-corrLonSec);setTimeField('mer-hcgp',hcgpSec);setTimeField('mer-czp',Math.abs(huso)*3600);const hopSec=hcgpSec+(huso*3600);setTimeField('mer-hop',hopSec);setTimeField('m-ho',hopSec);setTimeField('m-cz',Math.abs(huso)*3600);setTimeField('m-hcg',hcgpSec);const decG=parseFloat(document.getElementById('m-dec-g').value||0);const decM=parseFloat(document.getElementById('m-dec-m').value||0);const decS=parseFloat(document.getElementById('m-dec-s').value||0);const decH=parseInt(document.getElementById('m-dec-h').value);const decCD=parseFloat(document.getElementById('m-cd-val').value||0)/60;const decTotal=(decG+decM/60+decS/3600)*decH;const decCorrTotal=decTotal+(decCD*decH);const deccAbs=Math.abs(decCorrTotal);document.getElementById('m-decc-g').value=Math.floor(deccAbs);document.getElementById('m-decc-m').value=Math.floor((deccAbs%1)*60);document.getElementById('m-decc-s').value=Math.round(((deccAbs%1)*60%1)*60);document.getElementById('m-decc-h').value=decCorrTotal>=0?'N':'S';const ai=toSec(document.getElementById('m-ai-g').value,document.getElementById('m-ai-m').value,document.getElementById('m-ai-s').value);const eiSign=parseInt(document.getElementById('m-ei-sign').value);const ei=toSec(document.getElementById('m-ei-g').value,document.getElementById('m-ei-m').value,document.getElementById('m-ei-s').value)*eiSign;const ao=ai+ei;setTimeField('m-ao',ao);const depSign=parseInt(document.getElementById('m-dep-sign').value);const dep=toSec(document.getElementById('m-dep-g').value,document.getElementById('m-dep-m').value,document.getElementById('m-dep-s').value)*depSign;const aa=ao+dep;setTimeField('m-aa',aa);const caSign=parseInt(document.getElementById('m-ca-sign').value);const ca=toSec(document.getElementById('m-ca-g').value,document.getElementById('m-ca-m').value,document.getElementById('m-ca-s').value)*caSign;const av=aa+ca;setTimeField('m-av',av);}
+
+// --- CANVAS ---
+function drawPolarDiagram(){const canvas=document.getElementById('canvas-polar');if(!canvas)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,220,220);const cx=110,cy=110,r=80;ctx.strokeStyle='#475569';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(cx,cy-r);ctx.lineTo(cx,cy+r);ctx.stroke();ctx.fillStyle='#fbbf24';ctx.fillText('G (000°)',cx-20,cy-r-5);const lonG=parseFloat(document.getElementById('orto-lon-g').value||0);const lonM=parseFloat(document.getElementById('orto-lon-m').value||0);const lonHem=document.getElementById('orto-lon-hem').value;const angle=(lonHem==='W'?-(lonG+lonM/60):(lonG+lonM/60))*(Math.PI/180)-Math.PI/2;ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(angle),cy+r*Math.sin(angle));ctx.stroke();}
+function drawStarChart(){const canvas=document.getElementById('canvas-stars');if(!canvas)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,220,220);const cx=110,cy=110;ctx.strokeStyle='#334155';[25,55,85].forEach(rad=>{ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.stroke();});const rows=document.querySelectorAll('#tabla-estrellas tr');rows.forEach(row=>{const inputs=row.querySelectorAll('input');if(inputs.length>=3){const az=parseFloat(inputs[1].value||0);const alt=parseFloat(inputs[2].value||0);const angle=(az-90)*(Math.PI/180);const dist=90-alt;ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(cx+dist*Math.cos(angle),cy+dist*Math.sin(angle),3,0,Math.PI*2);ctx.fill();}});}
+
+// --- PWA: Service Worker ---
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('[PWA] SW registrado, scope:', reg.scope))
+            .catch(err => console.warn('[PWA] SW error:', err));
+    });
+}
+
+// --- PWA: Install Prompt ---
+let deferredPrompt;
+const pwaBanner = document.getElementById('pwa-banner');
+window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (pwaBanner) pwaBanner.style.display = 'flex';
+});
+document.getElementById('pwa-install-btn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (pwaBanner) pwaBanner.style.display = 'none';
+});
+document.getElementById('pwa-dismiss-btn').addEventListener('click', () => {
+    if (pwaBanner) pwaBanner.style.display = 'none';
+});
+
+// --- PWA: Offline indicator ---
+const offlineBar = document.getElementById('offline-bar');
+function syncOnlineStatus() {
+    if (offlineBar) offlineBar.style.display = navigator.onLine ? 'none' : 'block';
+}
+window.addEventListener('online', syncOnlineStatus);
+window.addEventListener('offline', syncOnlineStatus);
+
+window.onload = () => { populateTimezones(); showTab('inicio'); syncOnlineStatus(); };
+</script>
+</body>
+</html>
